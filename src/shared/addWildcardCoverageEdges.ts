@@ -1,9 +1,6 @@
 import type { SankeyEdge } from "./toSankeyEdges.js";
-import { subscriptionCovers } from "./subscriptionCovers.js";
-
-function hasWildcard(topic: string): boolean {
-  return topic.includes("*") || topic.includes(">");
-}
+import { hasWildcard, subscriptionCovers } from "./subscriptionCovers.js";
+import { topicFilterOf } from "./topicSubscription.js";
 
 function edgeKey(source: string, target: string): string {
   return JSON.stringify([source, target]);
@@ -24,7 +21,10 @@ function edgeKey(source: string, target: string): string {
  * Adds one extra edge per (narrower topic -> broader endpoint) pair found,
  * so the base diagram and filterToRelevantSubgraph both pick it up for
  * free, without either needing to know anything about wildcards
- * themselves. Call this BEFORE explodeTopicHierarchy - it needs the full,
+ * themselves. The extra edge starts at the narrower subscription's topic
+ * filter: for a shared subscription ("#share/billing/acme/sales/orders")
+ * that is "acme/sales/orders", since the broader endpoint receives the
+ * topic, not the share group's delivery. Call this BEFORE explodeTopicHierarchy - it needs the full,
  * un-exploded subscription strings to compare.
  */
 export function addWildcardCoverageEdges(edges: SankeyEdge[]): SankeyEdge[] {
@@ -40,7 +40,8 @@ export function addWildcardCoverageEdges(edges: SankeyEdge[]): SankeyEdge[] {
       if (narrow.source === broad.source || narrow.target === broad.target) continue;
       if (!subscriptionCovers(broad.source, narrow.source)) continue;
 
-      const key = edgeKey(narrow.source, broad.target);
+      const source = topicFilterOf(narrow.source);
+      const key = edgeKey(source, broad.target);
       // Skip if this exact (topic, endpoint) pair already exists - either
       // as a real edge, or already added via a different wildcard -
       // otherwise later merging (explodeTopicHierarchy) would double-count
@@ -48,7 +49,7 @@ export function addWildcardCoverageEdges(edges: SankeyEdge[]): SankeyEdge[] {
       if (existingKeys.has(key) || extra.has(key)) continue;
 
       extra.set(key, {
-        source: narrow.source,
+        source,
         target: broad.target,
         value: narrow.value,
         implied: true,

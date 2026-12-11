@@ -81,3 +81,26 @@ describe("describeSelection - unknown nodes", () => {
     expect(describeSelection(dataflow, "billing")).toBeNull();
   });
 });
+
+describe("describeSelection - shared subscriptions", () => {
+  const sharedRaw: SankeyEdge[] = [
+    { source: "#share/billing/retail/orders/created", target: "Direct Subscriber: billing-1", value: 1 },
+    { source: "#share/audit/retail/>", target: "Direct Subscriber: auditor-1", value: 1 },
+  ];
+  const sharedFlow = buildDisplayEdges(sharedRaw, { viewMode: "dataflow", showDirectSubscribers: true });
+
+  it("lists a shared subscriber under its topic as 'subscribed' with the full #share string", () => {
+    const details = describeSelection(sharedFlow, "retail/orders/created");
+    expect(details).toMatchObject({
+      kind: "topic",
+      endpoints: [
+        { id: "Direct Subscriber: billing-1", match: "subscribed", subscriptions: ["#share/billing/retail/orders/created"] },
+        { id: "Direct Subscriber: auditor-1", match: "covered", subscriptions: ["#share/audit/retail/>"] },
+      ],
+    });
+  });
+
+  it("does not create a '#share' topic node", () => {
+    expect(describeSelection(sharedFlow, "#share")).toBeNull();
+  });
+});
