@@ -5,6 +5,15 @@ All notable changes to this project are documented here
 
 ## [Unreleased]
 
+### Fixed
+- Topic matching follows Solace's wildcard rules: prefix wildcards (`acme/sal*/orders`) now
+  cover the topics they match, so wildcard coverage no longer misses endpoints; a `*` inside a
+  level and a `>` that is not alone on the last level are treated as literals, as the broker does.
+- Shared (`#share/<ShareName>/<topicFilter>`) and non-exported (`#noexport/...`) subscriptions
+  are matched and placed in the diagram by their topic filter. They no longer form a separate
+  `#share` / `#noexport` topic tree; each appears as a leaf under its topic, labeled with its
+  prefix (e.g. `#share/billing`), and keeps its full string in the literal view and detail panel.
+
 ### Changed
 - Dependabot auto-merge now covers every update type: major updates and non-semver updates
   (e.g. SHA-pinned workflow refs) are merged automatically too once all required checks on

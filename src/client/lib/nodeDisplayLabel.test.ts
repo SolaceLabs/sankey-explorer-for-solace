@@ -23,4 +23,10 @@ describe("nodeDisplayLabel", () => {
   it("falls back to the full id if it ends with a trailing slash", () => {
     expect(nodeDisplayLabel("acme/sales/")).toBe("acme/sales/");
   });
+
+  it("labels a shared/non-exported subscription leaf by its prefix, since its parent already shows the topic", () => {
+    expect(nodeDisplayLabel("#share/billing/acme/orders")).toBe("#share/billing");
+    expect(nodeDisplayLabel("#noexport/acme/orders")).toBe("#noexport");
+    expect(nodeDisplayLabel("#noexport/#share/audit/acme/>")).toBe("#noexport/#share/audit");
+  });
 });

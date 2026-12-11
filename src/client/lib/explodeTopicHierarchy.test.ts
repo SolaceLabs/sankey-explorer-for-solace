@@ -85,4 +85,34 @@ describe("explodeTopicHierarchy", () => {
       implied: true,
     });
   });
+
+  it("hangs a shared/non-exported subscription under its topic filter's chain, not under '#share'", () => {
+    const edges: SankeyEdge[] = [
+      { source: "#noexport/#share/billing/acme/orders", target: "Direct Subscriber: app-1", value: 1 },
+    ];
+
+    expect(explodeTopicHierarchy(edges)).toEqual([
+      { source: "acme", target: "acme/orders", value: 1 },
+      { source: "acme/orders", target: "#noexport/#share/billing/acme/orders", value: 1 },
+      { source: "#noexport/#share/billing/acme/orders", target: "Direct Subscriber: app-1", value: 1 },
+    ]);
+  });
+
+  it("merges a shared subscription's topic chain with the same plain topic", () => {
+    const edges: SankeyEdge[] = [
+      { source: "acme/orders", target: "Queue: q1", value: 1 },
+      { source: "#share/billing/acme/orders", target: "Direct Subscriber: app-1", value: 1 },
+    ];
+
+    const result = explodeTopicHierarchy(edges);
+
+    expect(result).toEqual(
+      expect.arrayContaining([
+        { source: "acme", target: "acme/orders", value: 2 },
+        { source: "acme/orders", target: "Queue: q1", value: 1 },
+        { source: "acme/orders", target: "#share/billing/acme/orders", value: 1 },
+      ]),
+    );
+    expect(result.some((e) => e.source === "#share")).toBe(false);
+  });
 });
