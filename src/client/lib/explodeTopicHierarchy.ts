@@ -1,4 +1,5 @@
 import type { SankeyEdge } from "../../shared/toSankeyEdges";
+import { topicFilterOf } from "../../shared/topicSubscription";
 
 /**
  * Splits topic strings along "/" into a chain of prefix nodes, so the
@@ -7,6 +8,12 @@ import type { SankeyEdge } from "../../shared/toSankeyEdges";
  *
  * "acme/sales/orders/>" becomes a chain:
  *   acme -> acme/sales -> acme/sales/orders -> acme/sales/orders/> -> Endpoint
+ *
+ * A shared or non-exported subscription is placed under its topic filter,
+ * with the full subscription string as one extra leaf, so its topics merge
+ * with everyone else's instead of forming a separate "#share" tree:
+ *   "#share/billing/acme/orders" becomes
+ *   acme -> acme/orders -> #share/billing/acme/orders -> Endpoint
  *
  * Nodes are identified by their full prefix string - identical prefixes
  * from different topics automatically merge into the same node, and their
@@ -34,7 +41,8 @@ export function explodeTopicHierarchy(edges: SankeyEdge[]): SankeyEdge[] {
   }
 
   for (const edge of edges) {
-    const segments = edge.source.split("/").filter((s) => s.length > 0);
+    const topicFilter = topicFilterOf(edge.source);
+    const segments = topicFilter.split("/").filter((s) => s.length > 0);
 
     if (segments.length === 0) {
       // Empty/slash-only topic - keep the original edge unchanged instead
@@ -52,7 +60,13 @@ export function explodeTopicHierarchy(edges: SankeyEdge[]): SankeyEdge[] {
       }
       previous = prefix;
     }
-    // previous is now the full topic string (the last prefix) -> endpoint.
+    // previous is now the full topic filter (the last prefix). The last hop
+    // into the endpoint always starts at the full subscription string (see
+    // describeSelection), so a decorated subscription gets its own leaf.
+    if (topicFilter !== edge.source) {
+      addOrMerge(previous!, edge.source, edge.value, false);
+      previous = edge.source;
+    }
     addOrMerge(previous!, edge.target, edge.value, edge.implied ?? false);
   }
 

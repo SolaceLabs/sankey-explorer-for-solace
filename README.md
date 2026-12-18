@@ -26,7 +26,11 @@ that session - never written to disk, never sent anywhere but your broker.
   nothing to provision or configure beforehand
 - **Wildcard-aware** - a `topic/>` subscription is shown covering every
   more specific topic it actually receives, not just its own literal
-  string ("View" in the diagram toolbar switches to literal mode)
+  string ("View" in the diagram toolbar switches to literal mode). Follows
+  Solace's matching rules, including prefix wildcards (`orders/eu*/>`)
+- **Shared and non-exported subscriptions** - `#share/<ShareName>/...` and
+  `#noexport/...` subscriptions sit under their real topic, labeled with
+  their prefix, instead of in a separate `#share` tree
 - **Multiple brokers/VPNs at once**, combined into one diagram, color-coded
 - **Hover any node or link** to highlight its whole flow - in "Data flow"
   view a wildcard endpoint's flow includes every topic its wildcard covers

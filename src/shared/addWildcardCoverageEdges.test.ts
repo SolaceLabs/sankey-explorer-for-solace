@@ -94,4 +94,41 @@ describe("addWildcardCoverageEdges", () => {
     expect(implied).toHaveLength(1);
     expect(implied[0]?.value).toBe(1);
   });
+
+  it("links a shared narrower subscription's topic filter (not the #share string) to a broader wildcard endpoint", () => {
+    const edges: SankeyEdge[] = [
+      { source: "acme/sales/>", target: "Queue: all-sales-q", value: 1 },
+      { source: "#share/billing/acme/sales/orders", target: "Direct Subscriber: app-1", value: 1 },
+    ];
+
+    expect(addWildcardCoverageEdges(edges)).toEqual([
+      ...edges,
+      { source: "acme/sales/orders", target: "Queue: all-sales-q", value: 1, implied: true },
+    ]);
+  });
+
+  it("treats a shared wildcard subscription as broader by its topic filter", () => {
+    const edges: SankeyEdge[] = [
+      { source: "#share/audit/acme/>", target: "Direct Subscriber: auditor", value: 1 },
+      { source: "acme/sales/orders", target: "Queue: q1", value: 1 },
+    ];
+
+    expect(addWildcardCoverageEdges(edges)).toEqual([
+      ...edges,
+      { source: "acme/sales/orders", target: "Direct Subscriber: auditor", value: 1, implied: true },
+    ]);
+  });
+
+  it("adds coverage for a prefix wildcard", () => {
+    const edges: SankeyEdge[] = [
+      { source: "acme/sal*/>", target: "Queue: q-prefix", value: 1 },
+      { source: "acme/sales/orders", target: "Queue: q1", value: 1 },
+      { source: "acme/support/tickets", target: "Queue: q2", value: 1 },
+    ];
+
+    expect(addWildcardCoverageEdges(edges)).toEqual([
+      ...edges,
+      { source: "acme/sales/orders", target: "Queue: q-prefix", value: 1, implied: true },
+    ]);
+  });
 });
